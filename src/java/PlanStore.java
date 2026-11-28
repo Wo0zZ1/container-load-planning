@@ -3,6 +3,7 @@ import java.sql.SQLException;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 final class PlanStore {
     record SavedPlacement(String platformNumber, int slotNo, String containerNumber) {}
@@ -15,7 +16,7 @@ final class PlanStore {
     }
 
     String insert(LoadPlan plan) throws SQLException {
-        String id = plan.id();
+        String id = UUID.randomUUID().toString();
         try (var statement = connection.prepareStatement(
                 "INSERT INTO load_plan (id, train_number, created_at) VALUES (?, ?, ?)")) {
             statement.setString(1, id);
