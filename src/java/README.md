@@ -1,108 +1,39 @@
-# План погрузки контейнерного поезда - Java
+# План погрузки контейнерного поезда
 
-Java 17+, сборка стандартным javac, сторонние библиотеки не нужны.
-Проверено: javac 26.0.2.1 с --release 17; запуск OpenJDK 17.0.20.1.
-Перед сборкой проверьте `javac -version` и `java -version`: обе команды должны указывать Java 17 или новее.
-На компьютере могут одновременно стоять разные версии. При ошибке UnsupportedClassVersionError используйте полный путь к java.exe из JDK/JRE 17+.
+Java 17+, Python 3.12+, SQLite 3.50.1.
 
-Из каталога src/java в PowerShell:
+## Запуск
 
-```powershell
-New-Item -ItemType Directory -Force out | Out-Null
-$sources = (Get-ChildItem -File *.java).FullName
-javac --release 17 -encoding UTF-8 -d out $sources
-java '-Dfile.encoding=UTF-8' -cp out Main train_2041.json 2041
-java '-Dfile.encoding=UTF-8' -cp out Main train_2041.json 2041 plan.json
-```
-
-Из того же каталога в bash:
-
-```bash
-mkdir -p out
-javac --release 17 -encoding UTF-8 -d out *.java
-java -Dfile.encoding=UTF-8 -cp out Main train_2041.json 2041
-java -Dfile.encoding=UTF-8 -cp out Main train_2041.json 2041 plan.json
-```
-
-Первый аргумент - JSON, второй - номер поезда, третий необязательный - путь сохранения плана.
-Пример входных данных: train_2041.json, тот же файл, что в Python-версии КТ2.
-Сущности загружаются из organizers, requests, trains, container_types, containers,
-platform_models, platforms, train_platforms. Порядок платформ задается order_no.
-Выходной JSON содержит load_plan и placements, формат совпадает с КТ2.
-Идентификатор и время плана зависят от текущего времени с точностью до минуты.
-
-Ожидаемый вывод без сохранения:
-
-```text
-План погрузки поезда 2041, отправление 2026-10-15
-
-1. Платформа 59001234 (ФП-80): масса 67,6 т, 4 ДФЭ
-   1) VLGU1000010 1AA, 28,4 т, Екатеринбург-Товарный
-   2) VLGU1000025 1CC, 26,8 т, Екатеринбург-Товарный
-   3) VLGU1000051 1CC, 12,4 т, Екатеринбург-Товарный
-2. Платформа 59001242 (ФП-80): масса 64,9 т, 4 ДФЭ
-   1) VLGU1000030 1CC, 21,5 т, Екатеринбург-Товарный
-   2) VLGU1000046 1AAA, 18,2 т, Екатеринбург-Товарный
-   3) KZNU3000020 1CC, 25,2 т, Красноярск-Восточный
-3. Платформа 59001259 (ФП-80): масса 55,6 т, 4 ДФЭ
-   1) KZNU3000014 1AA, 29,6 т, Красноярск-Восточный
-   2) KZNU3000056 1AAA, 26 т, Красноярск-Восточный
-4. Платформа 59002018 (ФП-60): масса 44,6 т, 3 ДФЭ
-   1) KZNU3000035 1CC, 22,7 т, Красноярск-Восточный
-   2) KZNU3000077 1AA, 21,9 т, Красноярск-Восточный
-5. Платформа 59002026 (ФП-60): масса 58,7 т, 3 ДФЭ
-   1) KZNU3000040 1CC, 20,4 т, Красноярск-Восточный
-   2) KZNU3000061 1CC, 10,8 т, Красноярск-Восточный
-   3) SBRU2000038 1CC, 27,5 т, Новосибирск-Восточный
-6. Платформа 59002034 (ФП-60): масса 49,1 т, 3 ДФЭ
-   1) SBRU2000017 1AA, 30,1 т, Новосибирск-Восточный
-   2) SBRU2000043 1CC, 19 т, Новосибирск-Восточный
-7. Платформа 59003016 (ФП-40): масса 24,9 т, 2 ДФЭ
-   1) SBRU2000022 1AA, 24,9 т, Новосибирск-Восточный
-8. Платформа 59003024 (ФП-40): масса 16,3 т, 1 ДФЭ
-   1) SBRU2000059 1CC, 16,3 т, Новосибирск-Восточный
-
-Загружено 24 ДФЭ из 25, заполнение 96,0%
-Норма 92% выполнена
-
-Перестановка упоров:
-  платформа 59001242: 40+40 -> 40+20+20
-  платформа 59002018: 20+20+20 -> 40+20
-  платформа 59003024: 40 -> 20
-Не вошли в поезд:
-  SBRU2000064 1AAA, 14,7 т, Новосибирск-Восточный
-```
-
-При сохранении добавляется строка «План сохранен в plan.json».
-
-## Проверки
-
-Тесты без дополнительных библиотек, после сборки основной программы:
+Откройте PowerShell в корне проекта или распакованного архива. Для повторного развёртывания выберите новое имя файла БД.
 
 ```powershell
-javac --release 17 -encoding UTF-8 -cp out -d out tests/PlannerTest.java
-java '-Dfile.encoding=UTF-8' -cp out PlannerTest train_2041.json
+New-Item -ItemType Directory -Force src/java/out | Out-Null
+$maven = 'https://repo.maven.apache.org/maven2'
+Invoke-WebRequest "$maven/org/xerial/sqlite-jdbc/3.50.1.0/sqlite-jdbc-3.50.1.0.jar" -OutFile src/java/out/sqlite-jdbc.jar
+Invoke-WebRequest "$maven/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar" -OutFile src/java/out/slf4j-api.jar
+$cp = 'src/java/out;src/java/out/*'
+$sources = (Get-ChildItem src/java -Filter '*.java').FullName
+javac --release 17 -encoding UTF-8 -d src/java/out $sources
+python -c "import sqlite3; from pathlib import Path; db=sqlite3.connect('src/java/out/demo.sqlite'); db.executescript(Path('db/schema.sql').read_text(encoding='utf-8')); db.executescript(Path('db/seed.sql').read_text(encoding='utf-8')); db.close()"
+java '-Dfile.encoding=UTF-8' -cp $cp Main db src/java/out/demo.sqlite 2041
 ```
 
-В bash те же команды, аргумент -Dfile.encoding=UTF-8 можно не заключать в кавычки.
-Ожидается `PASS: 42 checks`. Проверяются границы ДФЭ, ограничения размещения,
-валидация, упоры, чтение/запись JSON, неизменяемость готового плана и контрольные результаты.
-Код возврата 0 означает успех; 1 - ошибки аргументов, файла или данных.
-После ошибок проверки контейнеров план не формируется и не сохраняется.
+Для поезда 2041 программа распределит 17 контейнеров, получит 24 из 25 ДФЭ (96%) и выведет ID плана. Подставьте его вместо `ID_ПЛАНА`.
 
-## Устройство
+```powershell
+java '-Dfile.encoding=UTF-8' -cp $cp Main show src/java/out/demo.sqlite ID_ПЛАНА
+python -m sqlite3 src/java/out/demo.sqlite 'SELECT count(*) FROM placement;'
+```
 
-Десять сущностей логической модели представлены классами. Неизменяемые простые
-сущности оформлены как record: их поля private final, доступ через методы.
-Container20 и Container40 переопределяют расчет ДФЭ. Planner работает со списком
-LoadRule, реализованным LengthRule и MassRule. PlatformLoad хранит загрузку
-отдельной платформы. LoadPlan фиксирует ее состояние при создании и использует
-эти данные для сводки и сохранения. Dataset связывает объекты из JSON; Json обслуживает файловый формат;
-Main отвечает за аргументы и консольный вывод.
+После первого расчёта в таблице `placement` будет 17 строк. Остальные запросы для проверки находятся в `db/queries.sql`.
 
-Порядок распределения и ограничения сохранены из КТ2. Это учебная модель:
-жадный алгоритм не перебирает сочетания и не гарантирует оптимальный план.
-Физическая модель БД, интеграция с системами терминала и промышленная проверка
-допустимости схем погрузки относятся к дальнейшему развитию.
+## Тесты
 
-Не включайте out/, build/, target/ и *.class в репозиторий или архив.
+```powershell
+javac --release 17 -encoding UTF-8 -cp src/java/out -d src/java/out src/java/tests/PlannerTest.java
+java '-Dfile.encoding=UTF-8' -cp src/java/out PlannerTest src/java/train_2041.json
+$env:KT4_JAVA = (Get-Command java.exe).Source
+python src/java/tests/integration_test.py $cp
+```
+
+Должны пройти 42 проверки Java и 10 сценариев с БД. Сценарии и результаты записаны в `tests/test_cases.md`.
